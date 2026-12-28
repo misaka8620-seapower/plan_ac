@@ -500,13 +500,27 @@ namespace ModBombPhysicsMod
                 {
                     calc = new ObjectBase.EngagementRange();
                 }
-                float need = Mathf.Max(env.MaxRangeU, env.DistU) + 300f;
-                calc.KinematicRange = Mathf.Max(calc.KinematicRange, need);
-                calc.SensorRange = Mathf.Max(calc.SensorRange, need);
-                calc.TerrainRange = Mathf.Max(calc.TerrainRange, need);
+                // 原版 ExecuteLaunch 用 _calculatedRange 反推“飞到投放远界还要多久”：
+                //   num5 = (水平距离 - min(KinematicRange, SlantToHorizontalRange(SensorRange, Δy))) / _velocityInUnity
+                //   _lastLaunchTime = now + num5，随后齐投 while 循环按 (now - _lastLaunchTime) 补投。
+                // 之前把三项射程灌成“远界+300”，num5 变成几十秒的负数 → while 一次把整个 salvo 全部投出，
+                // 不遵守原版投放间隔。这里改为 KinematicRange = 当前水平距离 + 1.5×投放间隔位移，
+                // 使 num5 ≈ -1.5×dropInterval：首轮只投 1 枚，后续交给原版 CheckFiringConstraints 的
+                // _bombDropInterval(0.2s) 门控 + dropInterval(0.34/速度) 间距逐枚投放。
+                float flatDist = aircraft.transform.position.FlatDistance(__instance._targetPosition);
+                float dropInterval = 0.09f;
+                try { dropInterval = Bomb.GetDropInterval(aircraft, __instance._targetPosition, 0.34017825f, ammo._ap); } catch { /* 忽略 */ }
+                if (dropInterval < 0.001f) dropInterval = 0.001f;
+                float velU = Mathf.Max(0.01f, aircraft._velocityInUnity);
+                float releaseRange = flatDist + dropInterval * velU * 1.5f;
+                float altSep = aircraft.transform.position.y - Mathf.Max(__instance._targetPosition.y, 0f);
+                calc.KinematicRange = releaseRange;
+                // 保证 SlantToHorizontalRange(SensorRange, Δy) >= KinematicRange，num4 取 KinematicRange
+                calc.SensorRange = Mathf.Sqrt(releaseRange * releaseRange + altSep * altSep) + 1f;
+                calc.TerrainRange = float.MaxValue;
                 __instance._calculatedRange = calc;
                 if (taken != null)
-                    taken.MaxRange = calc.KinematicRange;
+                    taken.MaxRange = Mathf.Max(env.MaxRangeU, env.DistU);
                 __instance._sensorPreLaunchAligned = true;
                 if (!__instance.openSystem())
                 {
