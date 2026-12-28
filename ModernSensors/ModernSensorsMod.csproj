@@ -44,6 +44,10 @@
       <HintPath>$(SeaPowerDir)\Sea Power_Data\Managed\UnityEngine.ParticleSystemModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(SeaPowerDir)\Sea Power_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UniRx">
       <HintPath>$(SeaPowerDir)\Sea Power_Data\Managed\UniRx.dll</HintPath>
       <Private>false</Private>

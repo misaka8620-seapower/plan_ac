@@ -59,6 +59,22 @@ namespace ModernSensorsMod
                 "GizmoLayer.AddGizmo",
                 postfix: new HarmonyMethod(typeof(MawsGizmoPatch), nameof(MawsGizmoPatch.Postfix)));
 
+            // ── 5. Chaff 支持 [OnBoardSystems] 与 [Models] ─────────────────────────
+            TryPatch(harmony,
+                AccessTools.Method(typeof(ChaffCloud), "init",
+                    new[] { typeof(ObjectBase), typeof(Vector3), typeof(AmmunitionParameters) }),
+                "ChaffCloud.init",
+                postfix: new HarmonyMethod(typeof(ChaffSystems), nameof(ChaffSystems.OnInit)));
+            TryPatch(harmony,
+                AccessTools.Method(typeof(ChaffCloud), "launchChaffEffect",
+                    new[] { typeof(WeaponSystemChaff), typeof(GameObject), typeof(GameObject) }),
+                "ChaffCloud.launchChaffEffect",
+                postfix: new HarmonyMethod(typeof(ChaffSystems), nameof(ChaffSystems.OnLaunch)));
+            TryPatch(harmony,
+                AccessTools.Method(typeof(ChaffCloud), "OnUpdateEveryFrame", Type.EmptyTypes),
+                "ChaffCloud.OnUpdateEveryFrame",
+                postfix: new HarmonyMethod(typeof(ChaffSystems), nameof(ChaffSystems.OnUpdateEveryFrame)));
+
             Diag.Log("补丁应用完成，已挂方法数 = " + harmony.GetPatchedMethods().ToString());
         }
 
