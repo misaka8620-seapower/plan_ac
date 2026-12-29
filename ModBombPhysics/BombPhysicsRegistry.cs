@@ -26,6 +26,7 @@ namespace ModBombPhysicsMod
         public float TerminalRangeM = 1200f;
         public float TerminalSteerG = 8f;
         public float ReleaseToleranceM = 60f;
+        public float ClusterEjectDistM = 300f; // 集束抛撒附加条件：距瞄准点水平距离（米）≤ 此值也抛撒；0=只用高度
         public AmmunitionParameters Ap;
     }
 
@@ -181,6 +182,8 @@ namespace ModBombPhysicsMod
                 if (p.ReleaseToleranceM < 5f) p.ReleaseToleranceM = 5f;
                 p.TerminalRangeM = ini.readValue("ModBombPhysics", "TerminalRange", 1200f, performLogging: false);
                 if (p.TerminalRangeM < 100f) p.TerminalRangeM = 100f;
+                p.ClusterEjectDistM = ini.readValue("ModBombPhysics", "ClusterEjectDist", 300f, performLogging: false);
+                if (p.ClusterEjectDistM < 0f) p.ClusterEjectDistM = 0f;
                 p.TerminalSteerG = ini.readValue("ModBombPhysics", "TerminalSteerG", 8f, performLogging: false);
                 if (p.TerminalSteerG < p.SteerG) p.TerminalSteerG = p.SteerG;
 
