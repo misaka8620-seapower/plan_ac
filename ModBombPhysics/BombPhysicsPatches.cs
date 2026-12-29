@@ -223,6 +223,186 @@ namespace ModBombPhysicsMod
     }
 
     // ───────── 自定义炸弹物理（接管 Bomb.OnFixedUpdate） ─────────
+    // 强制播放飞行特效（尾迹）：mod 接管物理后由 mod 自己生成并挂到弹体上
+    internal static class BpEffect
+    {
+        public static void EnsureInFlight(Bomb b, BombPhysicsParams p)
+        {
+            try
+            {
+                if (b == null || b._isInFlightEffectStarted) return;
+                var eff = b._ap != null ? b._ap._inFlightEffect : null;
+                if (eff == null || !eff._isAvailable || eff._isIgnored) return;
+                b._isInFlightEffectStarted = true;
+                var go = Singleton<EffectsManager>.Instance.spawnEffect(new EffectParameters(eff, b.transform));
+                if (go == null) return;
+                b._inFlightEffect = go;
+                go.transform.localPosition = eff._position;
+                go.transform.localEulerAngles = eff._localRotation;
+                var tr = go.GetComponent<TrailRenderer>();
+                if (tr != null) tr.Clear();
+                // 根节点没有 ParticleSystem 或粒子不循环时，原版 ParticleAutoDestroy 会提前回收整个特效；
+                // 用定时器接管，销毁时由 StopInFlight 停止。
+                var pad = go.GetComponent<ParticleAutoDestroy>();
+                if (pad != null)
+                {
+                    bool needTimer = go.GetComponent<ParticleSystem>() == null;
+                    if (!needTimer)
+                    {
+                        try { needTimer = !go.GetComponent<ParticleSystem>().main.loop; } catch { /* 忽略 */ }
+                    }
+                    if (needTimer) pad.setTimer(600f);
+                }
+                BpLog.Info("强制播放飞行特效 " + b._ap._ammunitionFileName + " cls=" + eff._effectClassName
+                    + " rootPS=" + (go.GetComponent<ParticleSystem>() != null)
+                    + " trails=" + go.GetComponentsInChildren<TrailRenderer>(true).Length);
+            }
+            catch (Exception e) { BpLog.Warn("强制播放飞行特效异常: " + e.Message); }
+        }
+
+        // 集束炸弹降到抛撒高度：强制播放散开特效（BoosterEffect，原地爆开+子弹抛撒），并隐藏母弹模型
+        public static void EnsureBooster(Bomb b, BombPhysicsParams p)
+        {
+            try
+            {
+                if (b == null || b._isBoosterEffectStarted) return;
+                var ap = b._ap;
+                if (ap == null || ap._subType != Ammunition.Type.Cluster) return;
+                float altNow = b.AltitudeOverSurface;
+                bool ejectByAlt = altNow < ap._bombletsEjectAltitude;
+                bool ejectByDist = false;
+                if (!ejectByAlt && p != null && p.ClusterEjectDistM > 0f)
+                {
+                    try
+                    {
+                        Vector3 aimU = b.AimPointGeoPosition.ToUnity();
+                        Vector3 posU = b.transform.position;
+                        float horizU = new Vector2(aimU.x - posU.x, aimU.z - posU.z).magnitude;
+                        ejectByDist = horizU <= p.ClusterEjectDistM * BombFlightModel.UnityPerMeter;
+                    }
+                    catch { /* 忽略 */ }
+                }
+                if (!ejectByAlt && !ejectByDist) return;
+                b._isBoosterEffectStarted = true;
+                try { if (b._weaponInstance._mainMesh != null) b._weaponInstance._mainMesh.SetActive(false); } catch { /* 忽略 */ }
+                try { if (b._weaponInstance._mainMeshForLaunch != null) b._weaponInstance._mainMeshForLaunch.SetActive(false); } catch { /* 忽略 */ }
+                try { if (b._weaponInstance._mainMeshCanister != null) b._weaponInstance._mainMeshCanister.SetActive(false); } catch { /* 忽略 */ }
+                var eff = ap._boosterEffect;
+                if (eff == null || !eff._isAvailable || eff._isIgnored)
+                {
+                    // 未配置 BoosterEffect 的集束弹（如 GB-6/GB-6A）用原版默认子母弹抛撒特效兜底
+                    try
+                    {
+                        var res = Singleton<ResourceLoader>.Instance.getGameObjectResource("effects/weapons/emitters/rockeye_release", suppressError: true);
+                        if (res != null)
+                        {
+                            eff = (Effect)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(Effect));
+                            eff._name = "BoosterEffect";
+                            eff._singleEffect = res;
+                            eff._effectClassName = "";
+                            eff._isAvailable = true;
+                            eff._isIgnored = false;
+                            eff._position = Vector3.zero;
+                            eff._localRotation = Vector3.zero;
+                            eff._scale = Vector3.zero;
+                        }
+                    }
+                    catch { /* 忽略 */ }
+                }
+                if (eff == null || !eff._isAvailable || eff._isIgnored)
+                {
+                    BpLog.Info("集束抛撒 " + ap._ammunitionFileName + " 高度=" + altNow.ToString("0.#") + " 距准=" + ejectByDist + "（无可用散开特效）");
+                    return;
+                }
+                var go = Singleton<EffectsManager>.Instance.spawnEffect(new EffectParameters(eff, b.transform));
+                if (go == null) return;
+                b._boosterEffect = go;
+                go.transform.localPosition = eff._position;
+                go.transform.localEulerAngles = eff._localRotation;
+                var tr = go.GetComponent<TrailRenderer>();
+                if (tr != null) tr.Clear();
+                var pad = go.GetComponent<ParticleAutoDestroy>();
+                if (pad != null)
+                {
+                    bool needTimer = go.GetComponent<ParticleSystem>() == null;
+                    if (!needTimer)
+                    {
+                        try { needTimer = !go.GetComponent<ParticleSystem>().main.loop; } catch { /* 忽略 */ }
+                    }
+                    if (needTimer) pad.setTimer(600f);
+                }
+                BpLog.Info("集束抛撒 " + ap._ammunitionFileName + " 高度=" + altNow.ToString("0.#") + " 距准触发=" + ejectByDist
+                    + " 特效=" + (eff._singleEffect != null ? eff._singleEffect.name : eff._effectClassName));
+            }
+            catch (Exception e) { BpLog.Warn("集束抛撒特效异常: " + e.Message); }
+        }
+
+        public static void StopBooster(WeaponBase w)
+        {
+            try
+            {
+                var go = w != null ? w._boosterEffect : null;
+                if (go == null) return;
+                if (go.transform.parent != null && go.transform.parent.tag != "PoolManager")
+                    go.transform.SetParent(null);
+                var audio = go.GetComponent<AudioSource>();
+                if (audio != null) audio.Stop();
+                var pss = go.GetComponentsInChildren<ParticleSystem>(true);
+                for (int i = 0; i < pss.Length; i++)
+                {
+                    try { pss[i].Stop(true, ParticleSystemStopBehavior.StopEmitting); } catch { /* 忽略 */ }
+                }
+                var pad = go.GetComponent<ParticleAutoDestroy>();
+                if (pad != null) pad.setTimer(20f);
+                w._boosterEffect = null;
+            }
+            catch { /* 忽略 */ }
+        }
+
+        public static void StopInFlight(WeaponBase w)
+        {
+            try
+            {
+                var go = w != null ? w._inFlightEffect : null;
+                if (go == null) return;
+                if (go.transform.parent != null && go.transform.parent.tag != "PoolManager")
+                    go.transform.SetParent(null);
+                var audio = go.GetComponent<AudioSource>();
+                if (audio != null) audio.Stop();
+                var pss = go.GetComponentsInChildren<ParticleSystem>(true);
+                for (int i = 0; i < pss.Length; i++)
+                {
+                    try { pss[i].Stop(true, ParticleSystemStopBehavior.StopEmitting); } catch { /* 忽略 */ }
+                }
+                var trs = go.GetComponentsInChildren<TrailRenderer>(true);
+                for (int i = 0; i < trs.Length; i++)
+                {
+                    try { trs[i].emitting = false; } catch { /* 忽略 */ }
+                }
+                var pad = go.GetComponent<ParticleAutoDestroy>();
+                if (pad != null) pad.setTimer(20f);
+                w._inFlightEffect = null;
+            }
+            catch { /* 忽略 */ }
+        }
+    }
+
+    [HarmonyPatch(typeof(WeaponBase), "destroyObject")]
+    internal static class Patch_WeaponDestroyEffect
+    {
+        private static void Prefix(WeaponBase __instance)
+        {
+            try
+            {
+                if (!(__instance is Bomb)) return;
+                if (BombPhysicsRegistry.Get(__instance._ap) == null) return;
+                BpEffect.StopInFlight(__instance);
+                BpEffect.StopBooster(__instance);
+            }
+            catch { /* 忽略 */ }
+        }
+    }
+
     [HarmonyPatch(typeof(Bomb), nameof(Bomb.OnFixedUpdate))]
     internal static class Patch_BombOnFixedUpdate
     {
@@ -249,6 +429,8 @@ namespace ModBombPhysicsMod
                 float dt = GameTime.fixedDeltaTime;
                 if (dt <= 0f) return false;
                 __instance._dt = (float)(GameTime.missionElapsedTime - __instance._launchTime);
+                BpEffect.EnsureInFlight(__instance, p);
+                BpEffect.EnsureBooster(__instance, p);
 
                 var stDict = BombPhysicsRegistry.Runtime(__instance);
                 Vector3 posU = __instance.transform.position;
@@ -542,6 +724,9 @@ namespace ModBombPhysicsMod
     [HarmonyPatch]
     internal static class Patch_HardpointCheckFiringConstraints
     {
+        public const double DropIntervalSeconds = 1.0;
+        private static readonly Dictionary<int, double> LastDropTime = new Dictionary<int, double>();
+
         private static MethodBase TargetMethod()
         {
             var t = AccessTools.TypeByName("SeaPower.WeaponSystemHardpoint");
@@ -569,6 +754,17 @@ namespace ModBombPhysicsMod
                     __result = false;
                     return false;
                 }
+                // 逐枚投放间隔：同一挂架两枚炸弹之间至少 1 秒
+                int hpId = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(__instance);
+                double now = GameTime.missionElapsedTime;
+                double lastDrop;
+                if (LastDropTime.TryGetValue(hpId, out lastDrop) && now - lastDrop < DropIntervalSeconds)
+                {
+                    __instance._engageState = WeaponSystem.EngageState.FirerateDelay;
+                    __result = false;
+                    return false;
+                }
+                LastDropTime[hpId] = now;
                 return true;
             }
             catch (Exception e)
@@ -576,6 +772,40 @@ namespace ModBombPhysicsMod
                 BpLog.Warn("CheckFiringConstraints 补丁异常: " + e.Message);
                 return true;
             }
+        }
+    }
+
+    // 原版 ExecuteLaunch 的 while 循环会按 dropInterval 追补多枚（_lastLaunchTime 停留在过去时会一口气投完）。
+    // 齐投第 2 枚起，把 _lastLaunchTime 钳到"当前现在 - 1.5×dropInterval"，保证每次进入只投 1 枚；
+    // 相邻两枚之间的 1 秒间隔由 CheckFiringConstraints 里的 LastDropTime 门控负责。
+    [HarmonyPatch]
+    internal static class Patch_HardpointExecuteLaunch
+    {
+        private static FieldInfo _fShot;
+
+        private static MethodBase TargetMethod()
+        {
+            var t = AccessTools.TypeByName("SeaPower.WeaponSystemHardpoint");
+            if (t == null) return null;
+            _fShot = AccessTools.Field(t, "_currentShotInSalvo");
+            return AccessTools.Method(t, "ExecuteLaunch", new[] { typeof(Vector3) });
+        }
+
+        private static void Prefix(WeaponSystemHardpoint __instance)
+        {
+            try
+            {
+                var ammo = __instance._ammoForEngage;
+                var p = ammo != null ? BombPhysicsRegistry.Get(ammo._ap) : null;
+                if (p == null) return;
+                int shot = _fShot != null ? (int)_fShot.GetValue(__instance) : 0;
+                if (shot <= 0) return;
+                float di = 0.09f;
+                try { di = Bomb.GetDropInterval(__instance._baseObject, __instance._targetPosition, 0.34017825f, ammo._ap); } catch { /* 忽略 */ }
+                if (di < 0.001f) di = 0.001f;
+                __instance._lastLaunchTime = GameTime.missionElapsedTime - 1.5 * di;
+            }
+            catch (Exception e) { BpLog.Warn("ExecuteLaunch 补丁异常: " + e.Message); }
         }
     }
 
