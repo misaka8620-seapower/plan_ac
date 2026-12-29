@@ -87,6 +87,26 @@ namespace ModBombPhysicsMod
             float rho = Mathf.Clamp(Mathf.Exp(-Mathf.Max(0f, posM.y - aimM.y) / 8500f), 0.35f, 1.1f);
             float dragK = p.DragK * rho;
 
+            // [Guidance] DropDuration：投放后的初始自由下落阶段（不点火、不滑翔、不制导），同原版导弹
+            float dropLeft = 0f;
+            try
+            {
+                if (p.Ap != null && p.Ap._dropDuration > 0f) dropLeft = p.Ap._dropDuration - elapsed;
+            }
+            catch { /* 忽略 */ }
+            if (dropLeft > 0f)
+            {
+                float vd = vel.magnitude;
+                Vector3 dd = vd > 0.001f ? vel / vd : Vector3.forward;
+                // 仅重力 + 气动阻力，速度方向按重力下沉
+                Vector3 gDir = (dd + Vector3.down * (Gravity * dt / Mathf.Max(vd, 1f))).normalized;
+                float newVd = Mathf.Max(15f, vd + (-Gravity * gDir.y - dragK * vd * vd) * dt);
+                st.VelM = gDir * newVd;
+                st.PosM += st.VelM * dt;
+                st.Time += dt;
+                return;
+            }
+
             float thrust = 0f;
             if (p.Kind == BombKind.JdamLr)
             {
