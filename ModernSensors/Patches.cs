@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using Noesis;
+using PlanAcShared;
 using SeaPower;
 using SeapowerUI;
 using UnityEngine;
@@ -113,6 +114,7 @@ namespace ModernSensorsMod
             try
             {
                 if (__result <= 0.0) return;
+                if (!PlanAcGate.IsEnabled(PlanAcGate.ModernSensorsSeekerLpi)) return;
                 if (!(targetObject is WeaponBase wb)) return;
 
                 var ap = wb._ap;
@@ -149,6 +151,7 @@ namespace ModernSensorsMod
         {
             try
             {
+                if (!PlanAcGate.IsEnabled(PlanAcGate.ModernSensorsRadarLpi)) return;
                 if (detectedEmittingSensorSystems == null || detectedEmittingSensorSystems.Count == 0) return;
                 if (!IsEsmCall(ownObj, frequencies)) return;
 
@@ -197,6 +200,7 @@ namespace ModernSensorsMod
         {
             try
             {
+                if (!PlanAcGate.IsEnabled(PlanAcGate.ModernSensorsMaws)) return;
                 MawsDriver.Retain(__instance);
             }
             catch (Exception e)
@@ -216,6 +220,7 @@ namespace ModernSensorsMod
         {
             try
             {
+                if (!PlanAcGate.IsEnabled(PlanAcGate.ModernSensorsMaws)) return;
                 if (!(gizmo is Canvas canvas)) return;
                 if (!(canvas.DataContext is RadarIlluminationWarning warning)) return;
 

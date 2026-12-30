@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
+using PlanAcShared;
 using SeaPower;
 using UnityEngine;
 
@@ -28,6 +29,7 @@ namespace ModernSensorsMod
         {
             try
             {
+                if (!PlanAcGate.IsEnabled(PlanAcGate.ModernSensorsChaff)) return;
                 var state = __instance.GetComponent<ChaffExtras>();
                 if (state == null) state = __instance.gameObject.AddComponent<ChaffExtras>();
                 Cleanup(__instance, state);
@@ -47,6 +49,7 @@ namespace ModernSensorsMod
         {
             try
             {
+                if (!PlanAcGate.IsEnabled(PlanAcGate.ModernSensorsChaff)) return;
                 var state = __instance.GetComponent<ChaffExtras>();
                 if (state == null) return;
                 if (state.Model != null) state.Model.SetActive(true);
@@ -67,6 +70,7 @@ namespace ModernSensorsMod
         {
             try
             {
+                if (!PlanAcGate.IsEnabled(PlanAcGate.ModernSensorsChaff)) return;
                 if (__instance == null) return;
                 if (LaunchedField != null && !(bool)LaunchedField.GetValue(__instance)) return;
                 var state = __instance.GetComponent<ChaffExtras>();

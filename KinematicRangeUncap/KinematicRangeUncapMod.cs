@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using AnchorChain;
 using HarmonyLib;
+using PlanAcShared;
 using SeaPower;
 using UnityEngine;
 
@@ -177,6 +178,10 @@ namespace KinematicRangeUncap
             {
                 return;
             }
+            if (!PlanAcGate.IsEnabled(PlanAcGate.KinematicRangeNoTargetDrag))
+            {
+                return;
+            }
             try
             {
                 if (missile.CurrentTarget == null)
@@ -207,6 +212,10 @@ namespace KinematicRangeUncap
             try
             {
                 if (context?.Ap == null || __result == null)
+                {
+                    return;
+                }
+                if (!PlanAcGate.IsEnabled(PlanAcGate.KinematicRange))
                 {
                     return;
                 }
@@ -257,6 +266,10 @@ namespace KinematicRangeUncap
             try
             {
                 if (__instance == null)
+                {
+                    return;
+                }
+                if (!PlanAcGate.IsEnabled(PlanAcGate.KinematicRange))
                 {
                     return;
                 }
@@ -324,6 +337,10 @@ namespace KinematicRangeUncap
             try
             {
                 if (__instance == null)
+                {
+                    return true;
+                }
+                if (!PlanAcGate.IsEnabled(PlanAcGate.KinematicRange))
                 {
                     return true;
                 }

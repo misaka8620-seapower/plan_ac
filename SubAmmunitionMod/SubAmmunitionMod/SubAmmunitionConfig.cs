@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using PlanAcShared;
 using SeaPower;
 using UnityEngine;
 
@@ -80,6 +81,11 @@ internal sealed class SubAmmunitionConfig
 
 	public static SubAmmunitionConfig Get(AmmunitionParameters ap)
 	{
+		// PLAN AC 功能管理器总开关（实时读取）：关闭时全部走原版
+		if (!PlanAcGate.IsEnabled(PlanAcGate.SubAmmunition))
+		{
+			return null;
+		}
 		if (ap == null || string.IsNullOrEmpty(ap._ammunitionFileName))
 		{
 			return null;

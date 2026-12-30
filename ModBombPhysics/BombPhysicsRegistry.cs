@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PlanAcShared;
 using SeaPower;
 using UnityEngine;
 
@@ -70,6 +71,8 @@ namespace ModBombPhysicsMod
 
         public static BombPhysicsParams Get(AmmunitionParameters ap)
         {
+            // PLAN AC 功能管理器总开关（实时读取）
+            if (!PlanAcGate.IsEnabled(PlanAcGate.BombPhysics)) return null;
             if (ap == null || string.IsNullOrEmpty(ap._ammunitionFileName)) return null;
             BombPhysicsParams p;
             return ByAmmo.TryGetValue(ap._ammunitionFileName, out p) ? p : null;
@@ -123,6 +126,8 @@ namespace ModBombPhysicsMod
         /// <summary>在 AmmunitionParameters 构造完成后解析 [ModBombPhysics]。</summary>
         public static void ParseAndRegister(AmmunitionParameters ap)
         {
+            // PLAN AC 功能管理器总开关（关闭时不改弹药参数、不注册）
+            if (!PlanAcGate.IsEnabled(PlanAcGate.BombPhysics)) return;
             if (ap == null || ap._type != Ammunition.Type.Bomb || string.IsNullOrEmpty(ap._ammunitionFileName)) return;
             string name = ap._ammunitionFileName;
             try

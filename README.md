@@ -4,12 +4,13 @@
 
 ## English
 
-Source code of the 7 AnchorChain plugins shipped with **PLA & PLAN & PLAAF AnchorChain Expansion Pack** (`StreamingAssets/plan_ac/`).
+Source code of the 8 AnchorChain plugins shipped with **PLA & PLAN & PLAAF AnchorChain Expansion Pack** (`StreamingAssets/plan_ac/`).
 
 > This repository contains **source code only**. The content-pack data files (aircraft / ammunition / sensor ini, models, sounds, etc.) are not included.
 
 | DLL | Source folder | Features |
 |-----|---------------|----------|
+| `PlanAcManagerMod.dll` | [`PlanAcManager/`](PlanAcManager/) | Feature manager: a "PLA AC Pack" button on the main menu (top-right, left of AC Pack Settings) opens a panel to toggle each plan_ac plugin feature; saved in `persistentDataPath/Mods/PlanAC/features.ini`, applied live. |
 | `KinematicRangeUncap.dll` | [`KinematicRangeUncap/`](KinematicRangeUncap/) | Kinematic range uncap: overrides/removes the kinematic max launch range via the `[KinematicRangeOverride]` section of the ammunition ini; optionally fixes the no-target induced-drag altitude (off by default). |
 | `ModernSensorsMod.dll` | [`ModernSensors/`](ModernSensors/) | Modern sensors: seeker LPI, radar LPI, MAWS warning, DIRCM infrared countermeasures. |
 | `SecondThrustMod.dll` | [`SecondThrustMod/`](SecondThrustMod/) | Second-stage thrust for missiles: takes over sustainer thrust calculation and spawns a second-stage ignition effect. |
@@ -58,6 +59,7 @@ You can also set the environment variables `SeaPowerDir` / `AnchorChainDir`, or 
 Build (Release output under `<project>/bin/Release/`):
 
 ```bash
+dotnet build PlanAcManager/PlanAcManagerMod.csproj           -c Release
 dotnet build KinematicRangeUncap/KinematicRangeUncap.csproj -c Release
 dotnet build ModernSensors/ModernSensorsMod.csproj           -c Release
 dotnet build SecondThrustMod/SecondThrustMod.csproj          -c Release
@@ -76,12 +78,13 @@ dotnet build ModBombPhysics/ModBombPhysics.csproj            -c Release
 
 ## 中文
 
-**PLA & PLAN & PLAAF AnchorChain Expansion Pack**（`StreamingAssets/plan_ac/`）随包发布的 7 个 AnchorChain 插件的源代码。
+**PLA & PLAN & PLAAF AnchorChain Expansion Pack**（`StreamingAssets/plan_ac/`）随包发布的 8 个 AnchorChain 插件的源代码。
 
 > 本仓库**只包含源代码**；内容包的数据文件（飞机 / 弹药 / 传感器 ini、模型、音效等）不在本仓库内。
 
 | DLL | 源码目录 | 功能 |
 |-----|----------|------|
+| `PlanAcManagerMod.dll` | [`PlanAcManager/`](PlanAcManager/) | 功能管理器：主菜单右上角「PLA AC Pack」按钮（在 AC Pack Settings 左侧），面板开关各 plan_ac 插件功能；配置存 `persistentDataPath/Mods/PlanAC/features.ini`，实时生效。 |
 | `KinematicRangeUncap.dll` | [`KinematicRangeUncap/`](KinematicRangeUncap/) | 动力学弹药射程放行：按弹药 ini `[KinematicRangeOverride]` 解除/改写运动学射程上限；并可修正无目标时的诱导阻力高度（默认关闭）。 |
 | `ModernSensorsMod.dll` | [`ModernSensors/`](ModernSensors/) | 现代传感器：导引头 LPI、雷达 LPI、MAWS 告警、DIRCM 红外对抗。 |
 | `SecondThrustMod.dll` | [`SecondThrustMod/`](SecondThrustMod/) | 导弹二段推力：接管导弹续航推力计算，并在第二段点火时生成点火特效。 |
@@ -130,6 +133,7 @@ C:\Program Files (x86)\Steam\steamapps\common\Sea Power
 编译（Release 产物在 `<工程>/bin/Release/`）：
 
 ```bash
+dotnet build PlanAcManager/PlanAcManagerMod.csproj           -c Release
 dotnet build KinematicRangeUncap/KinematicRangeUncap.csproj -c Release
 dotnet build ModernSensors/ModernSensorsMod.csproj           -c Release
 dotnet build SecondThrustMod/SecondThrustMod.csproj          -c Release

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using PlanAcShared;
 using SeaPower;
 using UnityEngine;
 
@@ -36,6 +37,7 @@ namespace ModernSensorsMod
         {
             try
             {
+                if (!PlanAcGate.IsEnabled(PlanAcGate.ModernSensorsMaws)) return;
                 if (GameTime.IsPaused()) return;
 
                 double wall = Time.time;

@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 using AnchorChain;
 using BepInEx.Logging;
 using HarmonyLib;
+using PlanAcShared;
 using SeaPower;
 using UnityEngine;
 
@@ -248,6 +249,7 @@ namespace SecondThrustMod
     {
         public static void Postfix([HarmonyArgument(0)] AmmunitionParameters ap, [HarmonyArgument(2)] float timeSinceLaunch, ref float __result)
         {
+            if (!PlanAcGate.IsEnabled(PlanAcGate.SecondThrust)) return;
             if (!SecondThrustContext.InFlight)
             {
                 if (SecondThrustDebug.Enabled)
@@ -308,6 +310,7 @@ namespace SecondThrustMod
         {
             SecondThrustContext.InFlight = false;
             SecondThrustContext.Current = null;
+            if (!PlanAcGate.IsEnabled(PlanAcGate.SecondThrust)) return;
             AmmunitionParameters ap = __instance._ap;
             if (ap == null)
             {

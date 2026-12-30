@@ -1,3 +1,4 @@
+using PlanAcShared;
 using UnityEngine;
 
 namespace GroundModuleTargetMod
@@ -9,6 +10,7 @@ namespace GroundModuleTargetMod
 
         private void Update()
         {
+            if (!PlanAcGate.IsEnabled(PlanAcGate.GroundModuleTarget)) return;
             float now = Time.realtimeSinceStartup;
             if (now < _nextCleanup) return;
             _nextCleanup = now + 0.5f;

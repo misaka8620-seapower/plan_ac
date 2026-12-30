@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using Noesis;
+using PlanAcShared;
 using SeaPower;
 using SeapowerUI;
 using SeapowerUI.ViewModels;
@@ -92,6 +93,7 @@ namespace GroundModuleTargetMod
 
         public static bool TryHandleRightClick(object state, object v, RoutedEventArgs args, GeoPosition mousePosition, ref bool handled, ref HitTestResultBehavior result)
         {
+            if (!PlanAcGate.IsEnabled(PlanAcGate.GroundModuleTarget)) return true;
             if (!(args is MouseButtonEventArgs mbea) || mbea.RightButton != MouseButtonState.Pressed) return true;
             if (!IsCtrlDown())
             {
@@ -240,6 +242,7 @@ namespace GroundModuleTargetMod
         /// <summary>3D 场景下选中武器 + Ctrl+右键地面单位：走和 2D 一样的菜单。返回 true 表示已弹菜单、要拦掉原版直接发射。</summary>
         public static bool TryHandle3DRightClick(InputHandler handler, Camera cam)
         {
+            if (!PlanAcGate.IsEnabled(PlanAcGate.GroundModuleTarget)) return false;
             if (cam == null) return false;
             if (!Input.GetMouseButtonDown(1)) return false;
             if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) return false;
@@ -333,6 +336,7 @@ namespace GroundModuleTargetMod
         /// <summary>把攻击项塞进原版 MapUnitViewModel.GetContextMenuItems 菜单（仅地面单位选中状态）。</summary>
         public static void InjectGroundUnitContextMenu(MapUnitViewModel mvm, TrulyObservableCollection<ContextMenuItem> result)
         {
+            if (!PlanAcGate.IsEnabled(PlanAcGate.GroundModuleTarget)) return;
             if (mvm == null || result == null) return;
             var vehicle = mvm.Unit;
             if (vehicle == null) return;
@@ -970,6 +974,7 @@ namespace GroundModuleTargetMod
         {
             try
             {
+                if (!PlanAcGate.IsEnabled(PlanAcGate.GroundModuleTarget)) return;
                 if (GmtForcedTargets.MenuInvoking) return;
                 var v = mvm != null ? mvm.Unit : null;
                 if (v != null && v.BaseObject != null) GmtForcedTargets.Clear(v.BaseObject);

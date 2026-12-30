@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text;
 using AnchorChain;
 using HarmonyLib;
+using PlanAcShared;
 using SeaPower;
 using UnityEngine;
 
@@ -322,6 +323,8 @@ namespace WobbleStageControl
             }
 
             if (__instance == null || !Settings.Enabled) return;
+            // PLAN AC 功能管理器总开关（实时读取）
+            if (!PlanAcGate.IsEnabled(PlanAcGate.WobbleStageControl)) return;
 
             WeaponBase.FlightStage stage = __instance._flightStage;
             bool hOff = Settings.HorizontalDisabled(stage);
