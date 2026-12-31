@@ -290,19 +290,21 @@ namespace PlanAcManagerMod
 
         internal float Scale { get { return Mathf.Clamp((float)Screen.height / 1080f, 0.65f, 1.65f); } }
 
-        /// <summary>方形按钮，放在右上角 AC Pack Settings 齿轮（宽 48、右边距 22）左侧，留 8px 间距。</summary>
+        /// <summary>方形按钮（屏幕像素 Rect），放在右上角 AC Pack Settings 齿轮（宽 48、右边距 22）左侧，留 8px 间距。</summary>
         internal Rect ButtonRect
         {
-            get { return new Rect((float)Screen.width / Scale - 70f - 8f - 68f, 22f, 68f, 68f); }
+            get { return new Rect((float)Screen.width - 146f * Scale, 22f * Scale, 68f * Scale, 68f * Scale); }
         }
 
+        /// <summary>面板矩形（屏幕像素 Rect）。</summary>
         internal Rect PanelRect
         {
             get
             {
-                float w = Mathf.Min(470f, (float)Screen.width / Scale - 44f);
-                float h = Mathf.Min(760f, (float)Screen.height / Scale - 118f);
-                return new Rect((float)Screen.width / Scale - w - 22f, 98f, w, h);
+                float s = Scale;
+                float w = Mathf.Min(470f, (float)Screen.width / s - 44f);
+                float h = Mathf.Min(760f, (float)Screen.height / s - 118f);
+                return new Rect((float)Screen.width - (w + 22f) * s, 98f * s, w * s, h * s);
             }
         }
 
@@ -348,7 +350,7 @@ namespace PlanAcManagerMod
             bool up = Input.GetMouseButtonUp(0);
             if (!_open && !down && !up && !_gearArmed) return;
             Vector3 mp = Input.mousePosition;
-            Vector2 p = new Vector2(mp.x, (float)Screen.height - mp.y) / Scale;
+            Vector2 p = new Vector2(mp.x, (float)Screen.height - mp.y);
             bool overButton = ButtonRect.Contains(p);
             if (down) _gearArmed = overButton;
             if (up)
@@ -381,57 +383,72 @@ namespace PlanAcManagerMod
             PaText.Load();
         }
 
-        internal bool IsPointerOverUi(int guiX, int guiY)
+        /// <summary>Noesis 指针坐标（屏幕像素、左上原点）是否落在覆盖层上。</summary>
+        internal bool IsPointerOverUi(int pixelX, int pixelY)
         {
             if (!_visible) return false;
-            Vector2 p = new Vector2((float)guiX / Scale, (float)guiY / Scale);
+            Vector2 p = new Vector2(pixelX, pixelY);
             if (_open) return true;                     // 打开时整屏指针都给覆盖层
             return ButtonRect.Contains(p);
         }
 
-        internal bool CaptureEvent(OverlayInput input, Vector2 scaledPos)
+        /// <summary>事件是否由覆盖层接管（pixelPos 为屏幕像素、左上原点）。</summary>
+        internal bool CaptureEvent(OverlayInput input, Vector2 pixelPos)
         {
             if (!_visible) return false;
             if (_open) return true;
             if (input == OverlayInput.KeyDown || input == OverlayInput.KeyUp) return false;
-            return ButtonRect.Contains(scaledPos);
+            return ButtonRect.Contains(pixelPos);
         }
+
+        private float _styleScale = -1f;
 
         private void SetStyles()
         {
-            if (_body != null) return;
-            _body = new GUIStyle(GUI.skin.label)
+            float s = Scale;
+            if (_body != null && Mathf.Abs(_styleScale - s) < 0.001f) return;
+            int F(float v) { return Mathf.Max(8, Mathf.RoundToInt(v * s)); }
+            if (_body == null)
             {
-                fontSize = 16,
-                wordWrap = true,
-                padding = new RectOffset(0, 0, 0, 0),
-            };
-            _body.normal.textColor = new Color(0.87f, 0.91f, 0.94f);
-            _title = new GUIStyle(_body) { fontSize = 24, fontStyle = FontStyle.Bold };
-            _title.normal.textColor = Color.white;
-            _section = new GUIStyle(_body) { fontSize = 16, fontStyle = FontStyle.Bold };
-            _section.normal.textColor = new Color(0.61f, 0.82f, 1f);
-            _muted = new GUIStyle(_body) { fontSize = 13 };
-            _muted.normal.textColor = new Color(0.62f, 0.69f, 0.75f);
-            _status = new GUIStyle(_body) { fontSize = 14 };
-            _status.normal.textColor = new Color(0.61f, 0.83f, 0.54f);
-            _button = new GUIStyle(GUI.skin.button)
-            {
-                fontSize = 15,
-                fontStyle = FontStyle.Bold,
-                wordWrap = true,
-                alignment = TextAnchor.MiddleCenter,
-            };
-            _button.normal.textColor = new Color(0.87f, 0.91f, 0.94f);
-            _button.hover.textColor = Color.white;
-            _button.active.textColor = Color.white;
-            _checkbox = new GUIStyle(GUI.skin.toggle) { fontSize = 17, wordWrap = true };
-            _checkbox.normal.textColor = Color.white;
-            _checkbox.onNormal.textColor = Color.white;
-            _checkbox.hover.textColor = Color.white;
-            _checkbox.onHover.textColor = Color.white;
-            _circle = MakeIcon(true);
-            _gear = MakeIcon(false);
+                _body = new GUIStyle(GUI.skin.label)
+                {
+                    wordWrap = true,
+                    padding = new RectOffset(0, 0, 0, 0),
+                };
+                _body.normal.textColor = new Color(0.87f, 0.91f, 0.94f);
+                _title = new GUIStyle(_body) { fontStyle = FontStyle.Bold };
+                _title.normal.textColor = Color.white;
+                _section = new GUIStyle(_body) { fontStyle = FontStyle.Bold };
+                _section.normal.textColor = new Color(0.61f, 0.82f, 1f);
+                _muted = new GUIStyle(_body);
+                _muted.normal.textColor = new Color(0.62f, 0.69f, 0.75f);
+                _status = new GUIStyle(_body);
+                _status.normal.textColor = new Color(0.61f, 0.83f, 0.54f);
+                _button = new GUIStyle(GUI.skin.button)
+                {
+                    fontStyle = FontStyle.Bold,
+                    wordWrap = true,
+                    alignment = TextAnchor.MiddleCenter,
+                };
+                _button.normal.textColor = new Color(0.87f, 0.91f, 0.94f);
+                _button.hover.textColor = Color.white;
+                _button.active.textColor = Color.white;
+                _checkbox = new GUIStyle(GUI.skin.toggle) { wordWrap = true };
+                _checkbox.normal.textColor = Color.white;
+                _checkbox.onNormal.textColor = Color.white;
+                _checkbox.hover.textColor = Color.white;
+                _checkbox.onHover.textColor = Color.white;
+                _circle = MakeIcon(true);
+                _gear = MakeIcon(false);
+            }
+            _styleScale = s;
+            _body.fontSize = F(16);
+            _title.fontSize = F(24);
+            _section.fontSize = F(16);
+            _muted.fontSize = F(13);
+            _status.fontSize = F(14);
+            _button.fontSize = F(15);
+            _checkbox.fontSize = F(17);
         }
 
         private static Texture2D MakeIcon(bool disk)
@@ -476,33 +493,34 @@ namespace PlanAcManagerMod
         {
             if (!_visible) return;
             SetStyles();
-            Matrix4x4 matrix = GUI.matrix;
             Color oldColor = GUI.color;
             int depth = GUI.depth;
             bool oldEnabled = GUI.enabled;
             try
             {
+                // 不再设置 GUI.matrix 缩放：所有矩形/字号直接按屏幕像素计算，
+                // 使显示坐标与 IMGUI 命中坐标（Event.mousePosition，单位阵下即屏幕像素）完全一致，
+                // 高分辨率（Scale>1）时控件不会被"缩放后的显示 vs 未缩放的事件坐标"错位。
                 GUI.depth = -10000;
-                GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(Scale, Scale, 1f));
                 GUI.color = Color.white;
                 GUI.enabled = true;
+                float s = Scale;
 
                 Rect btn = ButtonRect;
                 bool over = btn.Contains(Event.current.mousePosition);
                 // 方形按钮：实底 + 细边框 + 居中文字 "PLA AC Pack"
                 Fill(new Rect(btn.x - 1f, btn.y - 1f, btn.width + 2f, btn.height + 2f), new Color(0.36f, 0.47f, 0.54f, 0.98f));
                 Fill(btn, (over || _open) ? new Color(0.22f, 0.37f, 0.46f, 0.98f) : new Color(0.08f, 0.12f, 0.15f, 0.94f));
-                GUI.Label(new Rect(btn.x + 4f, btn.y + 4f, btn.width - 8f, btn.height - 8f), "PLA AC Pack", _button);
+                GUI.Label(new Rect(btn.x + 4f * s, btn.y + 4f * s, btn.width - 8f * s, btn.height - 8f * s), "PLA AC Pack", _button);
                 if (over && !_open)
                 {
-                    GUI.Label(new Rect(btn.x - 175f, btn.y + 13f, 170f, 25f),
+                    GUI.Label(new Rect(btn.x - 175f * s, btn.y + 13f * s, 170f * s, 25f * s),
                         PaText.T("Tooltip", "PLAN AC 设置", "PLAN AC Settings"), _body);
                 }
                 if (_open) DrawPanel();
             }
             finally
             {
-                GUI.matrix = matrix;
                 GUI.color = oldColor;
                 GUI.depth = depth;
                 GUI.enabled = oldEnabled;
@@ -511,59 +529,60 @@ namespace PlanAcManagerMod
 
         private void DrawPanel()
         {
+            float s = Scale;
             Rect r = PanelRect;
             Fill(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f), new Color(0.36f, 0.47f, 0.54f));
             Fill(r, new Color(0.075f, 0.105f, 0.13f, 0.99f));
 
-            GUI.Label(new Rect(r.x + 20f, r.y + 14f, r.width - 120f, 32f),
+            GUI.Label(new Rect(r.x + 20f * s, r.y + 14f * s, r.width - 120f * s, 32f * s),
                 PaText.T("Title", "PLAN AC 功能管理", "PLAN AC Feature Manager"), _title);
-            if (GUI.Button(new Rect(r.x + r.width - 74f, r.y + 14f, 56f, 28f),
+            if (GUI.Button(new Rect(r.x + r.width - 74f * s, r.y + 14f * s, 56f * s, 28f * s),
                 PaText.T("Close", "关闭", "Close"), _button))
             {
                 _open = false;
                 return;
             }
 
-            float y = r.y + 52f;
-            GUI.Label(new Rect(r.x + 20f, y, r.width - 40f, 40f),
+            float y = r.y + 52f * s;
+            GUI.Label(new Rect(r.x + 20f * s, y, r.width - 40f * s, 40f * s),
                 PaText.T("Hint", "勾选立即生效并自动保存（缺省全开）。",
                     "Toggles apply immediately and are saved automatically (default: all on)."), _muted);
-            y += 34f;
+            y += 34f * s;
 
-            // 计算内容高度
+            // 计算内容高度（以 1080p 设计单位计，再乘缩放）
             float contentH = 0f;
             foreach (var g in Catalog.Groups)
             {
                 contentH += 32f;
                 foreach (var f in g.Items) contentH += 46f;
             }
-            contentH += 8f;
+            contentH = (contentH + 8f) * s;
 
-            float viewH = r.height - (y - r.y) - 44f;
-            Rect view = new Rect(r.x + 14f, y, r.width - 28f, viewH);
-            _scroll = GUI.BeginScrollView(view, _scroll, new Rect(0f, 0f, view.width - 18f, Mathf.Max(contentH, viewH)));
+            float viewH = r.height - (y - r.y) - 44f * s;
+            Rect view = new Rect(r.x + 14f * s, y, r.width - 28f * s, viewH);
+            _scroll = GUI.BeginScrollView(view, _scroll, new Rect(0f, 0f, view.width - 18f * s, Mathf.Max(contentH, viewH)));
 
             float cy = 0f;
             bool changed = false;
             foreach (var g in Catalog.Groups)
             {
-                GUI.Label(new Rect(6f, cy, view.width - 30f, 26f),
+                GUI.Label(new Rect(6f * s, cy, view.width - 30f * s, 26f * s),
                     PaText.T(g.TitleKey, g.CnTitle, g.EnTitle), _section);
-                cy += 30f;
+                cy += 30f * s;
                 foreach (var f in g.Items)
                 {
                     bool cur;
                     if (!_values.TryGetValue(f.Id, out cur)) cur = true;
-                    bool nv = GUI.Toggle(new Rect(14f, cy, view.width - 42f, 24f), cur,
+                    bool nv = GUI.Toggle(new Rect(14f * s, cy, view.width - 42f * s, 24f * s), cur,
                         PaText.T(f.NameKey, f.CnName, f.EnName), _checkbox);
                     if (nv != cur)
                     {
                         _values[f.Id] = nv;
                         changed = true;
                     }
-                    GUI.Label(new Rect(34f, cy + 23f, view.width - 62f, 20f),
+                    GUI.Label(new Rect(34f * s, cy + 23f * s, view.width - 62f * s, 20f * s),
                         PaText.T(f.NameKey + ".Desc", f.CnDesc, f.EnDesc), _muted);
-                    cy += 46f;
+                    cy += 46f * s;
                 }
             }
             GUI.EndScrollView();
@@ -577,9 +596,9 @@ namespace PlanAcManagerMod
                 _statusUntil = Time.unscaledTime + 3f;
             }
             if (!string.IsNullOrEmpty(_statusText) && Time.unscaledTime < _statusUntil)
-                GUI.Label(new Rect(r.x + 20f, r.y + r.height - 34f, r.width - 40f, 22f), _statusText, _status);
+                GUI.Label(new Rect(r.x + 20f * s, r.y + r.height - 34f * s, r.width - 40f * s, 22f * s), _statusText, _status);
             else
-                GUI.Label(new Rect(r.x + 20f, r.y + r.height - 34f, r.width - 40f, 22f),
+                GUI.Label(new Rect(r.x + 20f * s, r.y + r.height - 34f * s, r.width - 40f * s, 22f * s),
                     PaText.T("Live", "各插件实时读取，无需重启。", "Read live by each plugin; no restart needed."), _muted);
 
             if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape)
@@ -695,19 +714,21 @@ namespace PlanAcManagerMod
                 }
                 object mpObj = GetMember(__0, t, "mousePosition");
                 if (mpObj == null) return true;
-                Vector2 screen;
+                // NoesisView.OnGUI 的 Event.mousePosition 即屏幕像素（左上原点，GUI.matrix 为默认单位阵），
+                // 直接交给覆盖层做像素命中；不能再过 GUIToScreenPoint（会把 y 翻成屏幕坐标，和按钮矩形对不上）。
+                Vector2 pixel;
                 if (mpObj is Vector2)
                 {
-                    screen = GUIUtility.GUIToScreenPoint((Vector2)mpObj);
+                    pixel = (Vector2)mpObj;
                 }
                 else
                 {
                     Type pt = mpObj.GetType();
                     float px = ToFloat(GetMember(mpObj, pt, "x"));
                     float py = ToFloat(GetMember(mpObj, pt, "y"));
-                    screen = GUIUtility.GUIToScreenPoint(new Vector2(px, py));
+                    pixel = new Vector2(px, py);
                 }
-                return !o.CaptureEvent(input, screen / o.Scale);
+                return !o.CaptureEvent(input, pixel);
             }
             catch { return true; }
         }
